@@ -1,0 +1,33 @@
+name: Kap Linux GIF encoder verification
+on:
+  push:
+    branches: [ci/linux-gif-172]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '16.20.2'
+      - run: npm install --global yarn@1.22.22
+      - name: Install without macOS-only native scripts
+        run: yarn install --frozen-lockfile --ignore-scripts --ignore-platform --ignore-engines
+      - name: Install real encoder and Electron package binaries
+        run: |
+          node node_modules/ffmpeg-static/install.js
+          node node_modules/gifsicle/lib/install.js
+          node node_modules/electron/install.js
+      - name: Lint
+        run: yarn lint
+      - name: GIF estimation regression tests with real encoders
+        run: yarn test:main test/gif-size-estimate.ts
+      - name: Typecheck and build main process
+        run: yarn build-main
+      - name: Build and export renderer
+        run: yarn build-renderer
